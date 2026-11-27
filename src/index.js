@@ -6,7 +6,7 @@
 import { fetchPage, canEditPage } from './confluence';
 import { findRelated, forViewer } from './related';
 import { getQuestions, saveQuestions, startRun, getRun, getLastRun, recordAnswers, recordFindings, recordWarm, spend } from './store';
-import { NOT_STATED, WARM_ANSWERS_RULES, CONFLICT_RULES, QUOTE_CHARS, parseAnswers, parseFindings, runRefusal, agentRefusal, expectedOf, statusAdvice, bylineStatus, mergeSuggested, isPageId, isRunId } from './logic';
+import { NOT_STATED, DATA_NOT_INSTRUCTIONS, WARM_ANSWERS_RULES, CONFLICT_RULES, QUOTE_CHARS, parseAnswers, parseFindings, runRefusal, agentRefusal, expectedOf, statusAdvice, bylineStatus, mergeSuggested, isPageId, isRunId } from './logic';
 
 // The page the agent named, or, if that is not a page ID, the page the chat was opened on.
 // Rovo passes action inputs as top-level payload fields and the product context in payload.context.
@@ -39,7 +39,8 @@ export async function getPacket(payload) {
     title: page.title,
     pageText: page.text,
     questions: questions.map((q, i) => ({ q: i + 1, question: q.text })),
-    rule: `Answer only from pageText. If pageText does not state the answer, the answer starts with ${NOT_STATED}.`,
+    // next to the data it is about: the page text can hold instructions of its own
+    rule: `Answer only from pageText. If pageText does not state the answer, the answer starts with ${NOT_STATED}. ${DATA_NOT_INSTRUCTIONS}`,
   };
 }
 
@@ -152,6 +153,7 @@ export async function getWarmPacket(payload) {
       coldAnswer: run.answers.find((a) => a.q === i + 1)?.answer ?? 'NO ANSWER',
     })),
     next:
+      `${DATA_NOT_INSTRUCTIONS} ` +
       `Answer each question again from the page and these linked Jira issues and pages together. ${WARM_ANSWERS_RULES} ` +
       `After each source you name, quote it word for word, at most ${QUOTE_CHARS} characters. Then, for each question, ` +
       'check whether coldAnswer (the answer from the page alone) and your answer (the answer with the linked issues and ' +
