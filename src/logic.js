@@ -380,9 +380,27 @@ export function statusAdvice(run, pageVersion) {
 // abandoned packet never hides the findings of the last run; a run that started before the current
 // last run does not replace it either.
 export function replacesLastRun(current, candidate) {
-  if (candidate?.status !== 'checked') return false;
+  if (candidate?.status !== 'checked' || candidate.unpublished) return false;
   return !current || String(candidate.startedAt) >= String(current.startedAt);
 }
+
+// A run with its findings saved: [{ q, verdict: 'match' | 'A' | 'B' | 'C', note }]. publish: false - the findings came
+// from the caller's own agent (the Rovo chat or MCP) and the caller cannot edit the page: the run is kept, finished
+// and marked unpublished, and never becomes the page's result.
+export function checkedRun(run, findings, { publish = true, now = new Date() } = {}) {
+  return {
+    ...run,
+    status: 'checked',
+    checkedAt: now.toISOString(),
+    findings: findings.map((f) => ({ ...f, questionId: run.questions[f.q - 1].id })),
+    ...(publish ? {} : { unpublished: true }),
+  };
+}
+
+// What the agent tells the person after a run that is not the page's result (checkedRun with publish: false).
+export const NOT_PAGE_RESULT =
+  'Also say that this cold read is not shown under the page title: in the Rovo chat and through MCP only people who can ' +
+  'edit the page set its result, and Run cold read in the panel under the page title is open to everyone who can view the page.';
 
 // Questions of a run the reader found no answer to on the page (NOT STATED, or no answer at all).
 const notOnPage = (run) => run.questions.length - (run.answers ?? []).filter((a) => !a.notStated).length;

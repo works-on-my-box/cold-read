@@ -6,7 +6,7 @@
 import { fetchPage, canEditPage } from './confluence';
 import { findRelated, forViewer } from './related';
 import { getQuestions, saveQuestions, startRun, getRun, getLastRun, recordAnswers, recordFindings, recordWarm, spend } from './store';
-import { NOT_STATED, DATA_NOT_INSTRUCTIONS, WARM_ANSWERS_RULES, CONFLICT_RULES, QUOTE_CHARS, parseAnswers, parseFindings, runRefusal, agentRefusal, expectedOf, statusAdvice, bylineStatus, mergeSuggested, isPageId, isRunId } from './logic';
+import { NOT_STATED, DATA_NOT_INSTRUCTIONS, NOT_PAGE_RESULT, WARM_ANSWERS_RULES, CONFLICT_RULES, QUOTE_CHARS, parseAnswers, parseFindings, runRefusal, agentRefusal, expectedOf, statusAdvice, bylineStatus, mergeSuggested, isPageId, isRunId } from './logic';
 
 // The page the agent named, or, if that is not a page ID, the page the chat was opened on.
 // Rovo passes action inputs as top-level payload fields and the product context in payload.context.
@@ -130,14 +130,17 @@ export async function getWarmPacket(payload) {
   const { related, relatedIssues, sources } = await findRelated({ pageId, spaceId: page.spaceId, links });
   console.log(`warm page=${pageId} run=${runId} links=${linkCount} related=${related.map((p) => p.pageId).join(',') || 'none'} issues=${relatedIssues.map((i) => i.issueKey).join(',') || 'none'}`);
   if (sources.length === 0) {
-    await recordFindings({ ...run, warm: { at: new Date().toISOString(), links: linkCount, sources: [] } }, []);
+    // The answers came from the caller's own agent: the run is the page's result only if the caller can edit the page.
+    const publish = await canEditPage(pageId);
+    await recordFindings({ ...run, warm: { at: new Date().toISOString(), links: linkCount, sources: [] } }, [], { publish });
+    const finished = linkCount
+      ? 'The Jira issues and pages this page links to cannot be read, so there is nothing to compare the answers with: the cold read is finished. Show the user the answers, those NOT STATED first. Do not call submit-cold-read-findings.'
+      : 'This page links to no Jira issues or pages, so there is nothing to compare the answers with: the cold read is finished. Show the user the answers, those NOT STATED first, and say that linking the Jira issues and pages the page depends on lets Cold Read compare the answers with them. Do not call submit-cold-read-findings.';
     return {
       pageId,
       runId,
       status: 'finished',
-      next: linkCount
-        ? 'The Jira issues and pages this page links to cannot be read, so there is nothing to compare the answers with: the cold read is finished. Show the user the answers, those NOT STATED first. Do not call submit-cold-read-findings.'
-        : 'This page links to no Jira issues or pages, so there is nothing to compare the answers with: the cold read is finished. Show the user the answers, those NOT STATED first, and say that linking the Jira issues and pages the page depends on lets Cold Read compare the answers with them. Do not call submit-cold-read-findings.',
+      next: publish ? finished : `${finished} ${NOT_PAGE_RESULT}`,
     };
   }
   await recordWarm(run, { links: linkCount, sources });
@@ -175,15 +178,20 @@ export async function submitFindings(payload) {
     return { error: parsed.error };
   }
 
-  const saved = await recordFindings(run, parsed.findings);
+  // The findings came from the caller's own agent: they become the page's result, which everyone who can view the page
+  // and their agents see, only if the caller can edit the page.
+  const publish = await canEditPage(pageId);
+  const saved = await recordFindings(run, parsed.findings, { publish });
   const count = (v) => saved.findings.filter((f) => f.verdict === v).length;
-  console.log(`findings page=${pageId} run=${runId} A=${count('A')} B=${count('B')} C=${count('C')} match=${count('match')}`);
+  console.log(`findings page=${pageId} run=${runId} A=${count('A')} B=${count('B')} C=${count('C')} match=${count('match')} published=${publish}`);
   return {
     status: 'saved',
     pageId,
     runId,
     findings: { A: count('A'), B: count('B'), C: count('C'), match: count('match') },
-    next: 'Show the user the findings, A first, each with its note, and say that Cold Read under the page title shows them.',
+    next: publish
+      ? 'Show the user the findings, A first, each with its note, and say that Cold Read under the page title shows them.'
+      : `Show the user the findings, A first, each with its note. ${NOT_PAGE_RESULT}`,
   };
 }
 

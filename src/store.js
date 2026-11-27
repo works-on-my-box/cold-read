@@ -14,7 +14,7 @@
 //   spend:*                   the spend limit of the one-click run (src/spend.js); the budget:<YYYY-MM-DD> run
 //                             counts of earlier versions are no longer read
 import { kvs, WhereConditions } from '@forge/kvs';
-import { HANDOFF_QUESTIONS, newRunId, replacesLastRun } from './logic';
+import { HANDOFF_QUESTIONS, newRunId, replacesLastRun, checkedRun } from './logic';
 import { makeSpend } from './spend';
 
 // The spend counters of the one-click run in this installation's store.
@@ -93,14 +93,10 @@ export async function recordAnswers(run, { answers, missing }, pageQuestions) {
   return answered;
 }
 
-// findings: [{ q, verdict: 'match' | 'A' | 'B' | 'C', note }].
-export async function recordFindings(run, findings) {
-  const checked = {
-    ...run,
-    status: 'checked',
-    checkedAt: new Date().toISOString(),
-    findings: findings.map((f) => ({ ...f, questionId: run.questions[f.q - 1].id })),
-  };
+// findings: [{ q, verdict: 'match' | 'A' | 'B' | 'C', note }]. publish: false keeps the run without making it the
+// page's result (checkedRun): lastrun does not move. The one-click run of the panel always publishes.
+export async function recordFindings(run, findings, { publish = true } = {}) {
+  const checked = checkedRun(run, findings, { publish });
   // One transaction, so lastrun never points to a run that was not saved.
   let tx = kvs.transact().set(runKey(run.pageId, run.runId), checked);
   if (replacesLastRun(await getLastRun(run.pageId), checked)) tx = tx.set(lastRunKey(run.pageId), run.runId);

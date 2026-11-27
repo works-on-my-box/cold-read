@@ -29,6 +29,8 @@ import {
   isRunId,
   isPageId,
   replacesLastRun,
+  checkedRun,
+  NOT_PAGE_RESULT,
   MODEL_PREFERENCE,
   PAGE_CHARS,
   ANSWERS_TOOL,
@@ -312,6 +314,61 @@ test('replacesLastRun: only a finished run becomes the last one, and not an olde
   // Unfinished runs never replace a result: an abandoned packet must not hide the A findings.
   assert.equal(replacesLastRun(run('2026-11-12T07:00:00Z'), run('2026-11-12T07:05:00Z', 'reading')), false);
   assert.equal(replacesLastRun(undefined, run('2026-11-12T07:05:00Z', 'answered')), false);
+});
+
+// The findings of a run in the Rovo chat or through MCP come from the caller's own agent: such a run becomes the page's
+// result, which everyone who can view the page and their agents see, only when the caller can edit the page.
+test('checkedRun with publish: false keeps the run finished and marked, and the result of the page stays the one before', () => {
+  const answered = {
+    runId: 'mwrun0000b',
+    pageId: '42',
+    status: 'answered',
+    startedAt: '2026-11-27T09:05:00Z',
+    questions: [{ id: 'h1', text: 'Where does the work stand?' }, { id: 'h2', text: 'What is the next step?' }],
+  };
+  const findings = [{ q: 1, verdict: 'match', note: '' }, { q: 2, verdict: 'A', note: 'The page says to send the quote again.' }];
+  const now = new Date('2026-11-27T09:06:00Z');
+  const published = checkedRun(answered, findings, { now });
+  assert.deepEqual(published, {
+    ...answered,
+    status: 'checked',
+    checkedAt: '2026-11-27T09:06:00.000Z',
+    findings: [{ q: 1, verdict: 'match', note: '', questionId: 'h1' }, { q: 2, verdict: 'A', note: 'The page says to send the quote again.', questionId: 'h2' }],
+  });
+  const kept = checkedRun(answered, findings, { publish: false, now });
+  assert.deepEqual(kept, { ...published, unpublished: true });
+  // as store.js: the run is saved either way, lastrun moves only if replacesLastRun says so
+  const before = { runId: 'mwrun0000a', status: 'checked', startedAt: '2026-11-27T08:00:00Z', findings: [] };
+  const record = (lastRun, run) => ({ saved: run, lastRun: replacesLastRun(lastRun, run) ? run : lastRun });
+  assert.equal(record(before, kept).lastRun, before);
+  assert.equal(record(before, kept).saved.status, 'checked');
+  assert.equal(record(undefined, kept).lastRun, undefined);
+  assert.equal(record(before, published).lastRun, published);
+  // the one-click run and a published run as before
+  assert.equal(replacesLastRun(before, { ...published, via: 'button' }), true);
+  assert.equal(
+    NOT_PAGE_RESULT,
+    'Also say that this cold read is not shown under the page title: in the Rovo chat and through MCP only people who can edit the page set its result, and Run cold read in the panel under the page title is open to everyone who can view the page.',
+  );
+});
+
+test('the findings of the agent and the warm read without sources are the page\'s result only for an editor; the one-click run as before', () => {
+  const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const store = read('../src/store.js');
+  assert.match(store, /export async function recordFindings\(run, findings, \{ publish = true \} = \{\}\) \{\s*const checked = checkedRun\(run, findings, \{ publish \}\);/);
+  assert.match(store, /if \(replacesLastRun\(await getLastRun\(run\.pageId\), checked\)\) tx = tx\.set\(lastRunKey\(run\.pageId\), run\.runId\);/);
+  const actions = read('../src/index.js');
+  // submit-cold-read-findings: the right to edit is asked as the user before the findings are saved
+  assert.match(actions, /const publish = await canEditPage\(pageId\);\s*const saved = await recordFindings\(run, parsed\.findings, \{ publish \}\);/);
+  assert.match(actions, /next: publish\s*\? 'Show the user the findings, A first, each with its note, and say that Cold Read under the page title shows them\.'\s*: `Show the user the findings, A first, each with its note\. \$\{NOT_PAGE_RESULT\}`,/);
+  // get-warm-read-packet with nothing to compare with: the same
+  assert.match(actions, /if \(sources\.length === 0\) \{[^]*?const publish = await canEditPage\(pageId\);\s*await recordFindings\(\{ \.\.\.run, warm: \{ at: new Date\(\)\.toISOString\(\), links: linkCount, sources: \[\] \} \}, \[\], \{ publish \}\);/);
+  assert.match(actions, /next: publish \? finished : `\$\{finished\} \$\{NOT_PAGE_RESULT\}`,/);
+  // every recordFindings call of the agent's actions passes publish
+  assert.equal((actions.match(/recordFindings\(/g) ?? []).length, 2);
+  assert.equal((actions.match(/, \{ publish \}\);/g) ?? []).length, 2);
+  // the one-click run of the panel saves with the default: it is the page's result for everyone who can view the page
+  for (const file of ['../src/autorun.js', '../src/resolvers.js']) assert.doesNotMatch(read(file), /publish/, file);
 });
 
 test('adfToText reads Jira descriptions and comments', () => {
