@@ -1132,7 +1132,7 @@ test('runReserve: an upper estimate of both steps, above what the calls took on 
   };
   assert.deepEqual(
     [most('claude-sonnet-5', true), most('claude-sonnet-5', false), most('claude-sonnet-4-6', true), most('claude-sonnet-4-6', false)],
-    [129168, 463674, 193752, 695511],
+    [129168, 464970, 193752, 697455],
   );
   assert.ok(most(MODEL_PREFERENCE[0], true) <= FRESH_LIMIT);
   assert.ok(most(MODEL_PREFERENCE[0], false) <= FRESH_LIMIT, 'the largest warm read starts right after install');
@@ -1211,7 +1211,7 @@ test('textTokens and the reserve: two ASCII characters a token, a token for each
   // three conflict checks (the rest of next; 21.11.2026); 41974 was its one step before it had three. A page that links
   // to nothing has no later step.
   const warmRun = { title: 'Handoff: Initech renewal', pageText: english, questions: questions.map((q) => ({ ...q, expected: '' })), price };
-  assert.deepEqual(runReserve(warmRun), { cold: 18120, next: 159626, warm: 39452 });
+  assert.deepEqual(runReserve(warmRun), { cold: 18120, next: 160922, warm: 39452 });
   assert.deepEqual(runReserve({ ...warmRun, linked: false }), { cold: 18120, next: 0 });
   // The page text of the cold step: ideographs (three bytes) cost six times English of the same length; a mixed page the sum.
   const cold = (pageText) => runReserve({ title: 'T', pageText, questions, price }).cold;
@@ -1248,7 +1248,8 @@ test('the reserve of the four sample handoffs is what it was with the estimate o
     const r = runReserve({ title: p.title, pageText: clipPage(storageToText(p.body)).text, questions: HANDOFF_QUESTIONS, price, linked: hasLinks(pageLinks(p.body)) });
     return r.cold + r.next;
   });
-  assert.deepEqual(reserves, [210086, 206236, 205576, 17970]);
+  // 27.11.2026: the conflict rule of step 3 is 432 characters longer, 1296 more in each page with links (three checks).
+  assert.deepEqual(reserves, [211382, 207532, 206872, 17970]);
 });
 
 // ---- Switching the one-click run off. ----
@@ -1621,11 +1622,15 @@ const ISSUES = [{ issueKey: 'REN-12', title: 'Duplicate pending charges', status
 test('conflictPrompt: the page, the linked sources and both answers of each question; the rules of a conflict', () => {
   assert.equal(
     CONFLICT_RULES,
-    'The outcome is "conflict" only if a person who acts on the answer from the page alone would do what the answer with ' +
-      'the linked issues and pages forbids or calls already done, or would do it with another actor, deadline, amount or ' +
-      'addressee, or if the two answers state opposite things about what is already done or decided. Otherwise the outcome ' +
-      'is "match". Details that the answer with the linked issues and pages has and the answer from the page lacks are not ' +
-      'a conflict. An answer from the page that starts with "NOT STATED" is never a conflict. For a conflict give the ' +
+    'The outcome is "conflict" only if a person who acts on the answer from the page alone would do what the answer ' +
+      'with the linked issues and pages forbids or calls already done, or would do the same action with another actor, ' +
+      'deadline, amount or addressee than a linked issue or page gives for that action, or if the two answers state ' +
+      'opposite things about what is already done or decided. Otherwise the outcome is "match". Details that the answer ' +
+      'with the linked issues and pages has and the answer from the page lacks are not a conflict. Two answers that name ' +
+      'different steps, or steps of different people, are not a conflict if both steps can be done as written: what ' +
+      'another team does next does not conflict with what the reader of the page does next. If the page text itself ' +
+      'states the same rule or fact as the linked issue or page on that point, it is not a conflict, whichever part each ' +
+      'answer picked. An answer from the page that starts with "NOT STATED" is never a conflict. For a conflict give the ' +
       'shortest quote from the page text that the answer from the page rests on, the linked issue or page that says ' +
       'otherwise and the shortest quote from it, each quote word for word and at most 160 characters, and one sentence: ' +
       '"The page says X. <the issue key or the page title> says Y."',

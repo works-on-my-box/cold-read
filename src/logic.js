@@ -823,13 +823,21 @@ export function runForViewer(run, hidden) {
 // real conflicts came out the same five times in five). Three calls with the same request, the outcome of a question
 // by two votes of three; a conflict is kept only with a quote from the page and a quote from the source, both found
 // word for word by the code.
+// 27.11.2026: on the fixed sample handoff of week 47 the checks took two answers that named the next steps of
+// different people (the reader of the page, and another team shipping its fix) for a conflict in 2 runs of 5, though
+// the page and the issue said the same; "another actor" is now about the same action, and different steps that can
+// both be done as written are not a conflict.
 export const CONFLICT_CALLS = 3;
 export const CONFLICT_RULES =
-  'The outcome is "conflict" only if a person who acts on the answer from the page alone would do what the answer with ' +
-  'the linked issues and pages forbids or calls already done, or would do it with another actor, deadline, amount or ' +
-  'addressee, or if the two answers state opposite things about what is already done or decided. Otherwise the outcome ' +
-  'is "match". Details that the answer with the linked issues and pages has and the answer from the page lacks are not ' +
-  'a conflict. An answer from the page that starts with "NOT STATED" is never a conflict. For a conflict give the ' +
+  'The outcome is "conflict" only if a person who acts on the answer from the page alone would do what the answer ' +
+  'with the linked issues and pages forbids or calls already done, or would do the same action with another actor, ' +
+  'deadline, amount or addressee than a linked issue or page gives for that action, or if the two answers state ' +
+  'opposite things about what is already done or decided. Otherwise the outcome is "match". Details that the answer ' +
+  'with the linked issues and pages has and the answer from the page lacks are not a conflict. Two answers that name ' +
+  'different steps, or steps of different people, are not a conflict if both steps can be done as written: what ' +
+  'another team does next does not conflict with what the reader of the page does next. If the page text itself ' +
+  'states the same rule or fact as the linked issue or page on that point, it is not a conflict, whichever part each ' +
+  'answer picked. An answer from the page that starts with "NOT STATED" is never a conflict. For a conflict give the ' +
   'shortest quote from the page text that the answer from the page rests on, the linked issue or page that says ' +
   'otherwise and the shortest quote from it, each quote word for word and at most 160 characters, and one sentence: ' +
   '"The page says X. <the issue key or the page title> says Y."';
