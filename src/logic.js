@@ -202,6 +202,7 @@ export const agentRefusal = (run, runId) => (run?.via === 'button' ? `Cold read 
 // Returns { pageIds, pageTitles: [{ title, spaceKey? }], issueKeys }, without repeats, at most LINKED_MAX of each.
 export const LINKED_MAX = 10;
 const ISSUE_KEY = /\b[A-Z][A-Z0-9_]+-[1-9]\d*\b/g;
+const IS_ISSUE_KEY = /^[A-Z][A-Z0-9_]+-[1-9]\d*$/;
 export function pageLinks(xhtml) {
   const s = String(xhtml || '');
   const attr = (tag, name) => new RegExp(`${name}="([^"]*)"`).exec(tag)?.[1];
@@ -211,8 +212,10 @@ export function pageLinks(xhtml) {
   const pageTitles = new Map();
   const issueKeys = new Set();
   for (const [, inner] of s.matchAll(/<ac:structured-macro\b[^>]*ac:name="jira"[^>]*(?<!\/)>([\s\S]*?)<\/ac:structured-macro>/gi)) {
-    const key = /ac:name="key"[^>]*>\s*([^<\s]+)\s*</.exec(inner)?.[1];
-    if (key) issueKeys.add(key.toUpperCase());
+    // The key parameter is whatever text the macro holds: only a Jira issue key is taken (a path in it would make the
+    // REST call of the warm read throw).
+    const key = /ac:name="key"[^>]*>\s*([^<\s]+)\s*</.exec(inner)?.[1]?.toUpperCase();
+    if (key && IS_ISSUE_KEY.test(key)) issueKeys.add(key);
   }
   for (const [tag] of s.matchAll(/<ri:(?:page|content-entity)\b[^>]*>/gi)) {
     const id = attr(tag, 'ri:content-id');

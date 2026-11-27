@@ -1277,6 +1277,21 @@ test('pageLinks: Jira macros, links to pages and issues, and issue keys in the t
   assert.deepEqual(pageLinks(`<p>${many}</p>`).issueKeys, Array.from({ length: LINKED_MAX }, (_, i) => `ABC-${i + 1}`));
 });
 
+test('pageLinks: the key of a Jira macro is taken only if it is a Jira issue key', () => {
+  const macro = (key) =>
+    `<p>See <ac:structured-macro ac:name="jira" ac:schema-version="1"><ac:parameter ac:name="server">System Jira</ac:parameter><ac:parameter ac:name="key">${key}</ac:parameter></ac:structured-macro>.</p>`;
+  // a path in the macro would make the REST call of the warm read throw (route of @forge/api refuses it)
+  assert.deepEqual(pageLinks(macro('abc/../1')).issueKeys, []);
+  assert.deepEqual(pageLinks(macro('REN-0')).issueKeys, []);
+  assert.deepEqual(pageLinks(macro('REN')).issueKeys, []);
+  // the macro value is dropped; the key in the text of the page is still found, as for any text
+  assert.deepEqual(pageLinks(macro('REN-1/../../myself')).issueKeys, ['REN-1']);
+  assert.deepEqual(pageLinks(macro('REN-1?x=1')).issueKeys, ['REN-1']);
+  // a usual macro as before, in upper case
+  assert.deepEqual(pageLinks(macro('REN-1')).issueKeys, ['REN-1']);
+  assert.deepEqual(pageLinks(macro('ren-12')).issueKeys, ['REN-12']);
+});
+
 test('titleCql finds the page a link names by its title in the space the link names, quotes escaped', () => {
   assert.equal(titleCql('Acme renewal: email log', 'CRLAB'), 'type = page AND title = "Acme renewal: email log" AND space = "CRLAB"');
   assert.equal(titleCql('Say "hi" \\ bye', 'X"Y'), 'type = page AND title = "Say \\"hi\\" \\\\ bye" AND space = "X\\"Y"');
