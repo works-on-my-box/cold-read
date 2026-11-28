@@ -95,6 +95,7 @@ import {
   parseWarmAnswers,
   markUsed,
   markQuoted,
+  issueTypeFor,
   WARM_ANSWERS_RULES,
   WARM_ANSWERS_TOOL,
   QUOTE_CHARS,
@@ -440,8 +441,39 @@ test('the Jira project offered first: the last used in the space, else the first
   assert.equal(defaultProjectId(projects.filter((p) => p.type !== 'software'), undefined), '10');
   assert.equal(defaultProjectId([], '12'), null);
   const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  assert.match(read('../src/jira.js'), /const type = issueTypeFor\(data\.issueTypes \?\? data\.values \?\? \[\]\);/);
   assert.match(read('../src/jira.js'), /orderBy=name[\s\S]*values\.map\(\(p\) => \(\{ id: String\(p\.id\), key: p\.key, name: p\.name, type: p\.projectTypeKey \}\)\)/);
   assert.match(read('../src/resolvers.js'), /const last = spaceId \? await getSpaceJiraProject\(spaceId\) : undefined;\s*return \{ projects, defaultProjectId: defaultProjectId\(projects, last\) \};/);
+});
+
+test('the issue type: Task where the project has one (its untranslated name too), else a type at the level of a task, never a sub-task', () => {
+  // The types as createmeta gives them: id, name, untranslatedName, subtask, hierarchyLevel (Epic 1, task level 0, sub-task -1).
+  const type = (id, name, hierarchyLevel, extra = {}) => ({ id, name, untranslatedName: name, subtask: hierarchyLevel < 0, hierarchyLevel, ...extra });
+  const epic = type('1', 'Epic', 1);
+  const story = type('2', 'Story', 0);
+  const bug = type('3', 'Bug', 0);
+  const task = type('4', 'Task', 0);
+  const subtask = type('5', 'Sub-task', -1);
+  // Epic + Story + Bug, Epic first: Story, not the Epic (the old rule took the first type).
+  assert.equal(issueTypeFor([epic, story, bug]).name, 'Story');
+  // Epic + Task: Task.
+  assert.equal(issueTypeFor([epic, task]).name, 'Task');
+  // A Jira in another language: the names are translated, the untranslated name is Task.
+  const translated = [type('1', 'Епік', 1, { untranslatedName: 'Epic' }), type('2', 'Історія', 0, { untranslatedName: 'Story' }), type('4', 'Завдання', 0, { untranslatedName: 'Task' })];
+  assert.equal(issueTypeFor(translated).id, '4');
+  // Only an Epic: the Epic.
+  assert.equal(issueTypeFor([epic]).name, 'Epic');
+  // Sub-tasks never; no type: null (createIssue then says the project has no issue type for a task).
+  assert.equal(issueTypeFor([subtask, epic, story]).name, 'Story');
+  assert.equal(issueTypeFor([subtask]), null);
+  assert.equal(issueTypeFor([]), null);
+  // A reply without hierarchyLevel: a type not named Epic stands for the task level.
+  const bare = ({ hierarchyLevel, untranslatedName, ...t }) => t;
+  assert.equal(issueTypeFor([epic, story].map(bare)).name, 'Story');
+  assert.equal(issueTypeFor([epic].map(bare)).name, 'Epic');
+  // The order createmeta gave on the development site for a software project (28.11.2026): Epic first.
+  const msd = [epic, task, subtask, bug, story];
+  assert.equal(issueTypeFor(msd).name, 'Task');
 });
 
 test('findingsIssue lists only the A findings of a checked run, with a link to the page', () => {

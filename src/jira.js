@@ -1,7 +1,7 @@
 // Jira REST calls. All of them run as the user (asUser), so Jira itself checks what the person
 // may see and create. They need the app installed in Jira on the same site as well as in Confluence.
 import api, { route, NeedsAuthenticationError } from '@forge/api';
-import { adfToText, projectListRefusal } from './logic';
+import { adfToText, projectListRefusal, issueTypeFor } from './logic';
 
 const JSON_HEADERS = { Accept: 'application/json', 'Content-Type': 'application/json' };
 
@@ -30,13 +30,12 @@ export async function creatableProjects() {
   return values.map((p) => ({ id: String(p.id), key: p.key, name: p.name, type: p.projectTypeKey }));
 }
 
-// The issue type for a fix: "Task" if the project has it, else its first type that is not a sub-task.
+// The issue type for a fix: "Task" if the project has it, else a type at the level of a task (issueTypeFor).
 async function taskTypeId(projectId) {
   const res = await call(route`/rest/api/3/issue/createmeta/${projectId}/issuetypes`);
   if (!res.ok) return { error: await errorOf(res, 'the issue types of the project') };
   const data = await res.json();
-  const types = (data.issueTypes ?? data.values ?? []).filter((t) => !t.subtask);
-  const type = types.find((t) => t.name === 'Task') ?? types[0];
+  const type = issueTypeFor(data.issueTypes ?? data.values ?? []);
   return type ? { id: String(type.id) } : { error: 'This Jira project has no issue type for a task.' };
 }
 

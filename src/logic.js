@@ -276,6 +276,17 @@ export const projectListRefusal = (status, error) => ([0, 401, 403].includes(sta
 export const defaultProjectId = (projects, lastId) =>
   (projects.find((p) => p.id === lastId) ?? projects.find((p) => p.type === 'software') ?? projects[0])?.id ?? null;
 
+// The issue type of the Jira issues Cold Read creates, from the issue types of the project (createmeta), sub-tasks
+// left out: "Task" if the project has it (by its untranslated name too, for a Jira in another language), else the
+// first type at the level of a task (hierarchyLevel 0: not an Epic), else the first type. Where the reply has no
+// hierarchyLevel, a type not named Epic stands for that level. The priority is not set: the project's default stays.
+export function issueTypeFor(types) {
+  const all = (types ?? []).filter((t) => !t.subtask);
+  const named = (t, name) => t.untranslatedName === name || t.name === name;
+  const taskLevel = (t) => (t.hierarchyLevel === undefined ? !named(t, 'Epic') : t.hierarchyLevel === 0);
+  return all.find((t) => named(t, 'Task')) ?? all.find(taskLevel) ?? all[0] ?? null;
+}
+
 // Summary and description (ADF) of the Jira issue for the page owner: the A findings of a checked run.
 // Returns { summary, description, count } or { error }.
 export function findingsIssue(run, { pageTitle, pageUrl }) {

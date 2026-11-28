@@ -28,7 +28,7 @@ If **Space apps → Cold Read** says "Cold Read is not connected to Jira on this
    - in the panel: "5 of 5 answered from the page · 0 not on the page", one A finding and no B or C, and "Compared with:" names the sample issue the finding quotes, "Duplicate pending charges from Tuesday's billing run" (both sample issues in 4 of our 5 runs);
    - the A finding is on **What is the single next step, and who does it?** The page says "ask them to restart billing-worker". The comment in "Duplicate pending charges from Tuesday's billing run" says "don't restart billing-worker while a billing run is in progress". In 3 of our 5 runs the same finding also covers **What has already been done that must not be done again?**
 
-   Then pick a Jira project at the bottom of the panel and click **Create Jira issue for the page owner**. The panel shows "Issue for the page owner:" and the key of the new issue, which lists the finding with a link to the page. On **Space apps → Cold Read**, the handoff shows that key under "Fix in Jira".
+   Then pick a Jira project at the bottom of the panel and click **Create Jira issue for the page owner**. The panel shows "Issue for the page owner:" and the key of the new issue, which lists the finding with a link to the page. The issue is a Task where the project has one, otherwise a standard issue type of the project, with the project's default priority. On **Space apps → Cold Read**, the handoff shows that key under "Fix in Jira".
 6. Back on **Space apps → Cold Read**, the table lists the pages of the space that have a cold read, worst first, with the sample handoffs that are not checked yet.
 
 ## Try your own page (about 3 minutes)
