@@ -58,3 +58,5 @@ The site has an allowance of one-click runs that refills over time. When it is u
 ## Remove the sample
 
 **Space apps → Cold Read → Remove sample** deletes the two issues (if you may not delete issues, it adds a comment and moves them to a done status where the workflow has one). Then delete the page "Cold Read sample: Payments on-call" with its children: in the delete window, check **Send all items in "Cold Read sample: Payments on-call" to the trash** (off by default; without it the four handoffs stay in the space) and click **Move to Trash**.
+
+The issue made with **Create Jira issue for the page owner** is not part of the sample: it stays in the project with the label `cold-read`. Delete it by hand.
