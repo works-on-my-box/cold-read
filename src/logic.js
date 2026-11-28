@@ -780,6 +780,14 @@ export function markUsed(sources, answers) {
   return sources.map((s) => ({ ...s, used: used(s) }));
 }
 
+// The linked sources of a warm read after step 3: a source a finding quotes is marked used too, so that "Compared
+// with" in the panel always names the issue or page a finding rests on, even if no answer of step 2 named it.
+export function markQuoted(sources, findings) {
+  const same = (r, s) => r?.pageId === s.pageId && r?.issueKey === s.issueKey;
+  const quoted = (s) => findings.some((f) => [f, ...(f.parts ?? [])].some((p) => p.quotes?.source && same(p.quotes.source, s)));
+  return sources.map((s) => (quoted(s) ? { ...s, used: true } : s));
+}
+
 // A run as it is shown to a person who cannot open some of the linked sources it was compared with (hidden: those of
 // run.warm.sources). Without hidden sources, or without a warm read, it is the run itself. Otherwise a copy: no answers
 // of step 2, no hidden sources and their number, and each finding but a match only with its class, its questions and

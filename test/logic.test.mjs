@@ -94,6 +94,7 @@ import {
   CONFLICT_CALLS,
   parseWarmAnswers,
   markUsed,
+  markQuoted,
   WARM_ANSWERS_RULES,
   WARM_ANSWERS_TOOL,
   QUOTE_CHARS,
@@ -1436,6 +1437,25 @@ test('parseWarmAnswers: the answers, and for each the known linked sources it re
   // markUsed: the sources some answer rests on.
   assert.deepEqual(markUsed([...sources, { issueKey: 'REN-5', title: 'Initech' }], parsed.answers).map((s) => s.used), [true, true, false]);
   assert.deepEqual(markUsed(sources, [{ q: 1, sources: [] }]).map((s) => s.used), [false, false]);
+});
+
+test('markQuoted: after step 3 a source a finding quotes is marked used, so "Compared with" names it', () => {
+  const sources = [
+    { issueKey: 'REN-20', title: 'Duplicate pending charges', used: false },
+    { issueKey: 'REN-19', title: 'Fix: idempotency key', used: true },
+    { pageId: '42', title: 'Acme renewal notes', used: false },
+  ];
+  const quotes = (source) => ({ page: 'restart billing-worker', source: { ...source, quote: "don't restart billing-worker" } });
+  // The finding quotes REN-20, which no answer of step 2 named: it is marked; the others stay as they were.
+  const finding = { q: 3, verdict: 'A', note: 'S.', questions: [3], quotes: quotes({ issueKey: 'REN-20', title: 'Duplicate pending charges' }) };
+  assert.deepEqual(markQuoted(sources, [finding, { q: 1, verdict: 'match', note: '' }]).map((s) => s.used), [true, true, false]);
+  // A part of a finding counts too, and a linked page is matched by its id.
+  const page = { ...finding, quotes: quotes({ issueKey: 'REN-19', title: 'Fix: idempotency key' }), parts: [{ q: 4, note: 'P.', quotes: quotes({ pageId: '42', title: 'Acme renewal notes' }) }] };
+  assert.deepEqual(markQuoted(sources, [page]).map((s) => s.used), [false, true, true]);
+  // No findings, or only matches: the marks of step 2 stay.
+  assert.deepEqual(markQuoted(sources, []), sources);
+  assert.deepEqual(markQuoted(sources, [{ q: 1, verdict: 'match', note: '' }]), sources);
+  assert.equal(warmLine({ links: 3, sources: markQuoted(sources, [finding]) }), 'Compared with: REN-20 “Duplicate pending charges”, REN-19 “Fix: idempotency key”.');
 });
 
 test('a run with nothing to compare with: its state, the title under the page and the advice count the answers not on the page', () => {

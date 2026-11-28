@@ -347,6 +347,21 @@ test('without expected answers: the warm read in two more steps - the answers wi
   assert.match((await w.engine.compare('3964929', cold.runId)).error, /already saved/);
 });
 
+test('step 3: a linked source a finding quotes is marked used, though no answer of step 2 rested on it', async () => {
+  // Step 2 names only REN-1; two of three checks find the conflict of question 1 in the linked page 42.
+  const page42 = (q) => conflict(q, { source: '42', source_quote: 'Quote sent on Nov 7.', sentence: 'The page says Priya sends the quote by Nov 14. Acme renewal notes says it was sent on Nov 7.' });
+  const checks = [toolReply({ outcomes: [page42(1), none(2)] }), toolReply({ outcomes: [none(1), none(2)] }), toolReply({ outcomes: [page42(1), none(2)] })];
+  const w = world({ kvs: oldSite(), questions: NO_EXPECTED, page: LINKED_PAGE, related: RELATED, replies: [ANSWERS, WARM_ANSWERS, ...checks] });
+  const cold = await w.engine.cold('3964929');
+  await w.engine.compare('3964929', cold.runId);
+  assert.deepEqual(w.runs.get(cold.runId).warm.sources.map((s) => s.used), [false, true], 'after step 2: only REN-1');
+  const done = await w.engine.compare('3964929', cold.runId);
+  assert.deepEqual(done.run.findings[0].quotes.source, { pageId: '42', title: 'Acme renewal notes', quote: 'Quote sent on Nov 7.' });
+  assert.deepEqual(done.run.warm.sources, [{ pageId: '42', title: 'Acme renewal notes', used: true }, { issueKey: 'REN-1', title: 'Send quote', used: true }]);
+  assert.deepEqual(w.runs.get(cold.runId).warm.sources.map((s) => s.used), [true, true], 'the stored run too');
+  assert.equal(done.run.warm.answers.length, 2, 'the answers of step 2 stay');
+});
+
 test('step 3: the quotes come from the first vote whose two quotes are found; else from the two answers; else no finding', async () => {
   const wrong = toolReply({ outcomes: [conflict(1, { page_quote: 'Priya sent the quote.', sentence: 'Wrong.' }), none(2)] });
   const run3 = async (answers, checks) => {

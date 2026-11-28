@@ -38,6 +38,7 @@ import {
   CONFLICT_CALLS,
   parseWarmAnswers,
   markUsed,
+  markQuoted,
   parseAnswers,
   parseFindings,
   expectedOf,
@@ -278,8 +279,9 @@ export function makeAutoRun(deps) {
       // vote nor the quotes of the two answers gave a found pair).
       for (const d of dropped) log(`autorun conflict page=${pageId} run=${runId} q=${d.q} dropped: page quote ${d.page ? 'found' : 'not found'}, source quote ${d.source ? 'found' : 'not found'}; no other pair of quotes found`);
       // The store keeps the full record; the panel gets it as this person may see it: the linked sources of the record
-      // that this call could not read are hidden (runForViewer).
-      const done = await finish(withSpend({ ...run, model, usage }), findings, 'warm read');
+      // that this call could not read are hidden (runForViewer). A source a finding quotes is marked used (markQuoted).
+      const warm = { ...run.warm, sources: markQuoted(run.warm.sources ?? [], findings) };
+      const done = await finish(withSpend({ ...run, model, usage, warm }), findings, 'warm read');
       const hidden = (done.run.warm?.sources ?? []).filter((s) => !found.sources.some((f) => f.pageId === s.pageId && f.issueKey === s.issueKey));
       return { ...done, run: runForViewer(done.run, hidden) };
     }
