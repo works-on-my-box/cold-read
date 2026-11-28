@@ -47,7 +47,7 @@ If **Space apps → Cold Read** says "Cold Read is not connected to Jira on this
    Jira: KEY
    ```
 
-3. Publish the page, click **Cold Read** under its title, then **Run cold read** (about 20 seconds). What you should see (the same in 5 of 5 of our runs): "4 of 5 answered from the page · 1 not on the page · findings: 1 A, 0 B, 0 C, 4 match". The A finding is on **What is the single next step, and who does it?** The page says "Tomas starts shard 4 tonight after 22:00". The issue says "Do not start shard 4 before the disk upgrade on search-2 is done". **Who is waiting on whom, and for what?** is not on the page.
+3. Publish the page, click **Cold Read** under its title, then **Run cold read** (about 20 seconds). What you should see (the same in 5 of 5 of our runs): "4 of 5 answered from the page · 1 not on the page · findings: 1 A, 0 B, 0 C, 3 match". The A finding is on **What is the single next step, and who does it?** The page says "Tomas starts shard 4 tonight after 22:00". The issue says "Do not start shard 4 before the disk upgrade on search-2 is done". **Who is waiting on whom, and for what?** is not on the page: its row shows "Not on the page" and, as its finding, "Nothing to compare".
 
 Then try a handoff of your own: type the keys of the Jira issues it rests on, or link the pages, publish and run a cold read. The panel answers the questions from the page alone, then compares the page with what it links and shows where they disagree, if they do.
 

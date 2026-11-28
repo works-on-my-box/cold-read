@@ -29,7 +29,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke, rovo, view } from '@forge/bridge';
 import { modelName } from './model-names';
-import { warmLine, sourceName, findingRow } from './warm-sources';
+import { warmLine, sourceName, findingRow, nothingToCompare, shownMatches } from './warm-sources';
 
 const AGENT = { type: 'forge', agentKey: 'cold-reader', agentName: 'Cold Reader' };
 const MAX_QUESTIONS = 10; // the same limit as src/logic.js
@@ -105,10 +105,11 @@ const VERDICTS = {
 
 // A conflict of a warm read is an A finding with two quotes: the page, then the linked source that says otherwise. One
 // finding per linked source may touch several questions: each of their rows shows it with that question's own quotes
-// and sentence (findingRow).
-function FindingCell({ row }) {
+// and sentence (findingRow). A match of a warm read on a question not on the page is "Nothing to compare".
+function FindingCell({ run, answer, row }) {
   if (!row) return <Text> </Text>;
   const { finding, part } = row;
+  if (nothingToCompare(run, finding, answer)) return <Lozenge>Nothing to compare</Lozenge>;
   const v = VERDICTS[finding.verdict];
   return (
     <Stack space="space.050">
@@ -339,7 +340,7 @@ function LastRun({ state, progress, since, problem, rovoEnabled, onRun, onContin
       { key: 'a', content: <AnswerCell run={run} answer={answers.find((a) => a.questionId === q.id)} /> },
       ...(hasExpected ? [{ key: 'e', content: expectedOf(q) ? expectedOf(q) : <Em>Not set</Em> }] : []),
       ...(warmAnswers ? [{ key: 'w', content: <WarmCell answer={warmAnswers.find((a) => a.q === i + 1)} /> }] : []),
-      ...(findings.length ? [{ key: 'f', content: <FindingCell row={findingRow(findings, i + 1, q.id)} /> }] : []),
+      ...(findings.length ? [{ key: 'f', content: <FindingCell run={run} answer={answers.find((a) => a.questionId === q.id)} row={findingRow(findings, i + 1, q.id)} /> }] : []),
     ],
   }));
 
@@ -373,7 +374,7 @@ function LastRun({ state, progress, since, problem, rovoEnabled, onRun, onContin
       {run.status !== 'reading' ? (
         <Text>
           <Strong>{fromPage}</Strong> of {run.questions.length} answered from the page · <Strong>{notStated}</Strong> not on the page
-          {findings.length ? ` · findings: ${count('A')} A, ${count('B')} B, ${count('C')} C, ${count('match')} match` : ''}
+          {findings.length ? ` · findings: ${count('A')} A, ${count('B')} B, ${count('C')} C, ${shownMatches(run)} match` : ''}
         </Text>
       ) : null}
       <DynamicTable head={head} rows={rows} />

@@ -102,7 +102,7 @@ import {
   DATA_NOT_INSTRUCTIONS,
 } from '../src/logic.js';
 import { modelName } from '../src/frontend/model-names.js';
-import { warmLine, sourceName, NO_LINKS, findingRow } from '../src/frontend/warm-sources.js';
+import { warmLine, sourceName, NO_LINKS, findingRow, nothingToCompare, shownMatches } from '../src/frontend/warm-sources.js';
 import { samplePageBodies, MAIN_TITLE } from '../src/sample.js';
 
 test('validateQuestions accepts the handoff set and trims values', () => {
@@ -1528,6 +1528,33 @@ test('the panel: "Compared with" names only the sources an answer rests on; a pa
   assert.deepEqual(sources.map(sourceName), ['“Handoff: Acme renewal (Alex to Priya)”', '“Handoff: Initech renewal (Oleg to Tom)”', 'REN-1']);
   // A run shown to a person who cannot open one of its sources says so first.
   assert.equal(warmLine({ links: 3, sources: sources.slice(0, 2), hidden: 1 }), 'This cold read was compared with a linked Jira issue or page that Cold Read cannot open for you, so the answers given with the linked sources, the notes and the quotes are not shown. If you can open them, press Refresh.');
+});
+
+test('the panel: a warm read\'s match on a question not on the page is "Nothing to compare" and is not counted as a match', () => {
+  // The page "Handoff: search reindex" of the walkthrough: question 5 is not on the page, the A finding is on question 2.
+  const questions = [1, 2, 3, 4, 5].map((n) => ({ id: `h${n}`, text: `Q${n}` }));
+  const answers = questions.map((q, i) => ({ q: i + 1, questionId: q.id, answer: i === 4 ? 'NOT STATED' : 'From the page.', notStated: i === 4 }));
+  const match = (q) => ({ q, verdict: 'match', note: '', questionId: `h${q}` });
+  const findings = [match(1), { q: 2, verdict: 'A', note: 'S.', questions: [2], questionId: 'h2' }, match(3), match(4), match(5)];
+  const warmRun = { questions, answers, findings, warm: { links: 1, sources: [{ issueKey: 'PLAT-1', title: 'Search reindex', used: true }] } };
+  const row = (run, q) => nothingToCompare(run, findingRow(run.findings, q, `h${q}`).finding, run.answers.find((a) => a.questionId === `h${q}`));
+  assert.deepEqual([1, 2, 3, 4, 5].map((q) => row(warmRun, q)), [false, false, false, false, true]);
+  assert.equal(shownMatches(warmRun), 3, '"findings: 1 A, 0 B, 0 C, 3 match"');
+  // The saved findings stay as they were: five, the fifth a match.
+  assert.equal(warmRun.findings.filter((f) => f.verdict === 'match').length, 4);
+  // A compare with expected answers keeps its verdicts: the same rows, no warm read.
+  const { warm, ...expectedRun } = warmRun;
+  assert.deepEqual([1, 2, 3, 4, 5].map((q) => row(expectedRun, q)), [false, false, false, false, false]);
+  assert.equal(shownMatches(expectedRun), 4);
+  // Week 47 of the sample: every question answered from the page, the count as before.
+  const week47 = { ...warmRun, answers: answers.map((a) => ({ ...a, notStated: false, answer: 'From the page.' })) };
+  assert.equal(shownMatches(week47), 4);
+  assert.equal(shownMatches({ ...week47, findings: [1, 2, 3, 4, 5].map(match) }), 5);
+  // The panel shows the grey lozenge in place of the green one and counts with shownMatches.
+  const panel = readFileSync(new URL('../src/frontend/index.jsx', import.meta.url), 'utf8');
+  assert.match(panel, /if \(nothingToCompare\(run, finding, answer\)\) return <Lozenge>Nothing to compare<\/Lozenge>;/);
+  assert.match(panel, /<FindingCell run=\{run\} answer=\{answers\.find\(\(a\) => a\.questionId === q\.id\)\} row=\{findingRow\(findings, i \+ 1, q\.id\)\} \/>/);
+  assert.match(panel, /\$\{shownMatches\(run\)\} match/);
 });
 
 test('runForViewer: a source the person cannot open hides the answers of step 2, the notes and the quotes; the classes and matches stay', () => {

@@ -28,3 +28,12 @@ export function findingRow(findings, q, questionId) {
   const finding = findings.find((f) => (f.questions ? f.questions.includes(q) : f.questionId === questionId));
   return finding ? { finding, part: finding.parts?.find((p) => p.q === q) ?? finding } : null;
 }
+
+// A match of a warm read on a question the page does not answer ("Not on the page"): there was nothing to compare, so
+// the row says "Nothing to compare" instead of "Match" and the line above the table does not count it as a match. A
+// compare with expected answers keeps its verdicts; the saved findings do not change.
+export const nothingToCompare = (run, finding, answer) => Boolean(run.warm) && finding?.verdict === 'match' && Boolean(answer?.notStated);
+
+// The matches the line above the table counts: the rows that show "Match".
+export const shownMatches = (run) =>
+  (run.findings ?? []).filter((f) => f.verdict === 'match' && !nothingToCompare(run, f, (run.answers ?? []).find((a) => a.questionId === f.questionId))).length;
