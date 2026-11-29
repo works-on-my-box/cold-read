@@ -15,7 +15,7 @@ Every Confluence and Jira request runs as the person using the app, so the app r
 - for showing a run that was compared with linked Jira issues and pages: whether the person can open each of them (the issue summary or the page title is asked for and not kept);
 - for **Load sample handoffs**: whether the space already has a page named "Cold Read sample: Payments on-call".
 
-Each step of a cold read reads the page as the person who calls it, so only someone who can view the page can take the step.
+Each step of a cold read reads the page as the person who calls it, so only someone who can view the page can take the step. In the Rovo chat and through MCP the findings come from the reader's own agent, so such a run becomes the page's result only when that person can edit the page. A one-click run by anyone who can view the page does.
 
 ## What the app creates
 
@@ -42,7 +42,7 @@ The app does not store Atlassian account IDs or profile data such as names, emai
 
 Titles, questions, expected answers, quotes and notes are free text. They can contain whatever the page, its linked issues and pages, or the people who wrote them say, including names.
 
-What the latest finished run stores is shown in the Cold Read panel to everyone who can view the page, with one exception: a person who cannot open one of the linked Jira issues or pages the run was compared with sees the answers from the page alone and the classes of the findings, without the answers given with the linked sources, the notes and the quotes. `get-cold-read-status` and the Jira issue about A findings follow the same rule for the person who asks. `get-cold-read-status` returns its findings with their questions and notes, its Jira issue key and link, its status and when it finished.
+What the latest finished run stores is shown in the Cold Read panel to everyone who can view the page, with one exception: a person who cannot open one of the linked Jira issues or pages the run was compared with sees the answers from the page alone and the classes of the findings, without the answers given with the linked sources, the notes and the quotes. `get-cold-read-status` and the Jira issue about A findings follow the same rule for the person who asks. `get-cold-read-status` returns its findings with their questions and notes, its Jira issue key and link, its status and when it finished. In the Rovo chat and through MCP the findings come from the reader's own agent, so such a run becomes the page's result only when that person can edit the page. A one-click run by anyone who can view the page does.
 
 The app writes to the Forge app logs page, run and space IDs, Jira issue keys, counts, the state of the one-click feature flag, the model, input and output tokens and cost of each model call with the site ID, and error messages from Jira, Confluence and Forge LLMs, not page text. In the development environment only, it also logs what the compare step wrote out for each question, which can quote the page and the expected answers; production never logs it. Forge shows app logs to the app developer in the Atlassian developer console, unless a site admin turns off log access for the app.
 
