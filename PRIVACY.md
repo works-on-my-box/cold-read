@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated: 26 November 2026.
+Last updated: 1 December 2026.
 
 This page describes what the Cold Read app does with data, as the code in this repository does it. Cold Read runs on Atlassian's Forge platform; what Atlassian itself processes is covered by Atlassian's own privacy policy.
 
@@ -63,4 +63,4 @@ The app writes to the Forge app logs page, run and space IDs, Jira issue keys, c
 
 ## Contact
 
-Open an issue at https://github.com/works-on-my-box/cold-read/issues.
+Open an issue at https://github.com/works-on-my-box/cold-read/issues. Privacy questions and requests: support@treadlehq.com.
