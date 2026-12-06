@@ -1249,7 +1249,8 @@ test('the reserve of the four sample handoffs is what it was with the estimate o
     return r.cold + r.next;
   });
   // 27.11.2026: the conflict rule of step 3 is 432 characters longer, 1296 more in each page with links (three checks).
-  assert.deepEqual(reserves, [211382, 207532, 206872, 17970]);
+  // 06.12.2026: the summary line of the main handoff is 4 characters shorter (it no longer points at the issue).
+  assert.deepEqual(reserves, [211362, 207532, 206872, 17970]);
 });
 
 // ---- Switching the one-click run off. ----

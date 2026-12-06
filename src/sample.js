@@ -76,7 +76,11 @@ export const SAMPLE_PAGES = [
       {
         items: [
           ['Payments Core: ', FIX, ', the fix for the duplicates. ETA next sprint. Nothing for on-call to do on it.'],
-          ['Dana: sending the Tuesday summary to Finance. My draft is in ', DUP, '.'],
+          // 06.12.2026: the line no longer sends the reader to the issue for a draft the issue does not hold (the issue
+          // has only Mira's comment on the root cause). After the restart line was fixed, the checks took that comment
+          // for the draft and gave a finding on "Who is waiting on whom, and for what?" with a quote from the issue
+          // that did not back the note.
+          ['Dana: sending the Tuesday summary to Finance. She has the draft.'],
         ],
       },
     ],

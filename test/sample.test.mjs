@@ -26,9 +26,10 @@ const BASE = 'https://example.atlassian.net';
 const bodies = (opts = {}) => Object.fromEntries(samplePageBodies({ keys: KEYS, base: BASE, ...opts }).map((p) => [p.ref, p]));
 
 // The handoff of the video as the reader read it in the runs of 22 Nov 2026 (8355841 v2, REN-7 for the issue, OPS-91
-// for the fix), with the lead Dana in place of Priya and three lines changed before the sample was run later that day:
-// Friday the 20th (21 Nov 2026 is a Saturday), the restart line as a sentence for tonight, and nothing for on-call on
-// the fix.
+// for the fix), with the lead Dana in place of Priya and four lines changed. Three before the sample was run later that
+// day: Friday the 20th (21 Nov 2026 is a Saturday), the restart line as a sentence for tonight, and nothing for on-call
+// on the fix. One on 6 Dec 2026: the summary line of Dana says who has the draft and no longer points at the issue,
+// which holds no draft.
 const MEASURED_HANDOFF = [
   "Fri 21 Nov. Pager goes to Jon at 18:00 UTC. I'm on leave from tomorrow, back 1 Dec. For history ask Priya or #payments-oncall.",
   'Jon, welcome back. Quiet week apart from Tuesday night.',
@@ -52,12 +53,14 @@ const MEASURED_HANDOFF = [
 const RESTART = 'If billing queue lag goes over 15 min tonight, restart billing-worker (see the Restart billing-worker runbook).';
 const OPS91 = 'Payments Core: REN-21, the fix for the duplicates. ETA next sprint. Nothing for on-call to do on it.';
 const FRIDAY = "Fri 20 Nov. Pager goes to Jon at 18:00 UTC. I'm on leave from tomorrow, back 1 Dec. For history ask Dana or #payments-oncall.";
+const SUMMARY = 'Dana: sending the Tuesday summary to Finance. She has the draft.';
 
-test('sample: the main handoff reads as measured on 22 Nov 2026, keys of the new issues, Dana, only the date, restart and fix lines changed', () => {
+test('sample: the main handoff reads as measured on 22 Nov 2026, keys of the new issues, Dana, only the date, restart, fix and summary lines changed', () => {
   const expected = MEASURED_HANDOFF.map((l) => l.replace(/REN-7/g, KEYS.dup).replace(/OPS-91/g, KEYS.fix).replace(/Priya/g, 'Dana'));
   expected[0] = FRIDAY;
   expected[7] = RESTART;
   expected[16] = OPS91;
+  expected[17] = SUMMARY;
   const text = storageToText(bodies().main.body);
   assert.equal(text, expected.join('\n'));
   assert.equal(bodies().main.title, MAIN_TITLE);
