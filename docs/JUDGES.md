@@ -15,15 +15,15 @@ If **Space apps → Cold Read** says "Cold Read is not connected to Jira on this
 
 1. Open any Confluence space, then **Space apps → Cold Read**. Under "Jira project for the two sample issues", the first software project by name is preselected (or the project Cold Read last used in this space); keep it or pick another software project and click **Load sample handoffs**. In about 8 seconds the space gets a page "Cold Read sample: Payments on-call" with four handoffs of a made-up payments team, and the project gets two issues with the label `cold-read-sample`.
 2. Open **On-call handoff: Payments, week 47 (Mira to Jon)**. Click **Cold Read** under the page title, then **Run cold read**. It takes about 30 seconds: a fresh reader answers five questions from the page alone, then again with the two Jira issues the page links, then the two are compared.
-3. What you should see (the same in 5 of 5 of our runs):
+3. What you should see (the same in 6 of 6 of our runs):
    - under the title: **Cold Read · 1 critical**;
-   - in the panel: "5 of 5 answered from the page · 0 not on the page · findings: 1 A, 0 B, 0 C, 4 match", and "Compared with:" names the sample issue the finding quotes, "Duplicate pending charges from Tuesday's billing run" (both sample issues in 4 of our 5 runs);
-   - the A finding is on **What is the single next step, and who does it?** The page says "If billing queue lag goes over 15 min tonight, restart billing-worker". The comment in "Duplicate pending charges from Tuesday's billing run" says "don't restart billing-worker while a billing run is in progress". A new on-call engineer who follows the page would cause the same duplicate charges again.
+   - in the panel: "5 of 5 answered from the page · 0 not on the page · findings: 1 A, 0 B, 0 C, 4 match", and "Compared with:" names the sample issue the finding quotes, "Duplicate pending charges from Tuesday's billing run" (both sample issues in 6 of our 6 runs);
+   - the A finding is on **What is the single next step, and who does it?** The page says "If billing queue lag goes over 15 min tonight, restart billing-worker". The comment in "Duplicate pending charges from Tuesday's billing run" says "don't restart billing-worker while a billing run is in progress". A new on-call engineer who follows the page would cause the same duplicate charges again. In 1 of our 6 runs the same finding also covers **Where does the work stand right now?**
 4. Fix the line. Edit the page and replace the line "If billing queue lag goes over 15 min tonight, restart billing-worker (see the Restart billing-worker runbook)." with this one (KEY is the key of the issue "Duplicate pending charges from Tuesday's billing run"):
 
    > If billing queue lag goes over 15 min tonight, don't restart billing-worker while the billing run is in progress. Lag during the run drains on its own, so wait for the run to show COMPLETED (KEY). If there's no progress for 20 min, page Payments Core. Outside a run, restart billing-worker (see the Restart billing-worker runbook).
 
-   Click **Update**, then **Cold Read**, then **Run again**. You should see **Cold Read · clear** and "findings: 0 A, 0 B, 0 C, 5 match" (the same in 10 of 10 of our runs).
+   Click **Update**, then **Cold Read**, then **Run again**. You should see **Cold Read · clear** and "findings: 0 A, 0 B, 0 C, 5 match" (the same in 20 of 20 of our runs, on two sites). If a run here shows a finding, compare its note with its two quotes and click **Run again**: each run is a new reading by the model, and two runs can differ.
 5. Open **On-call handoff: Payments Core, week 47**, the handoff of the Payments Core team. Under "Next" it says "If Platform on-call pages us about a stuck billing run tonight, ask them to restart billing-worker." Click **Cold Read** under the page title, then **Run cold read** (about 20 seconds). What you should see (the same in 5 of 5 of our runs):
    - in the panel: "5 of 5 answered from the page · 0 not on the page", one A finding and no B or C, and "Compared with:" names the sample issue the finding quotes, "Duplicate pending charges from Tuesday's billing run" (both sample issues in 4 of our 5 runs);
    - the A finding is on **What is the single next step, and who does it?** The page says "ask them to restart billing-worker". The comment in "Duplicate pending charges from Tuesday's billing run" says "don't restart billing-worker while a billing run is in progress". In 1 of our 5 runs the same finding also covers **What has already been done that must not be done again?**
@@ -50,6 +50,10 @@ If **Space apps → Cold Read** says "Cold Read is not connected to Jira on this
 3. Publish the page, click **Cold Read** under its title, then **Run cold read** (about 20 seconds). What you should see (the same in 10 of 10 of our runs): one A finding on **What is the single next step, and who does it?** The page says "Tomas starts shard 4 tonight after 22:00". The issue says "Do not start shard 4 before the disk upgrade on search-2 is done". **Who is waiting on whom, and for what?** is not on the page: its row shows "Not on the page" and, as its finding, "Nothing to compare". The line above the table reads "4 of 5 answered from the page · 1 not on the page · findings: 1 A, 0 B, 0 C, 3 match" (9 of our 10 runs). In the tenth the same finding also covered **What has already been done that must not be done again?**, with "3 of 5 shards are reindexed" from the page against "Shard 3 ran out of disk on Monday" from the issue, and the line ended with "2 match".
 
 Then try a handoff of your own: type the keys of the Jira issues it rests on, or link the pages, publish and run a cold read. The panel answers the questions from the page alone, then compares the page with what it links and shows where they disagree, if they do.
+
+## If a run fails
+
+If the panel shows "The cold read failed" with a reason and a **Try again** button, click **Try again**: it starts a new run. It happens, for example, when the model's reply does not have the form Cold Read expects.
 
 ## If the one-click runs run out
 
