@@ -2,13 +2,17 @@
 
 Your handoff, read by someone who was not there.
 
-Cold Read is a Forge app for Confluence. Before you hand over on-call, it checks what the next on-call engineer will understand from your handoff page. A fresh reader, the Cold Reader, answers the questions the next person would have from the page alone. Then Cold Read reads the Jira issues and pages the handoff links to and shows where the two disagree, with a quote from each. The same check works for runbooks, how-tos and other pages that people or AI agents act on. Agents outside Atlassian get it through MCP.
+Cold Read is a Forge app for Confluence. Before you hand over on-call, it checks what the next on-call engineer will understand from your handoff page. A fresh reader, the Cold Reader, answers the questions the next person would have from the page alone. Then Cold Read reads the Jira issues and pages the handoff links to and shows where someone acting on the page alone would go against them, with a quote from each. The same check works for runbooks, how-tos and other pages that people or AI agents act on. Agents outside Atlassian get it through MCP.
 
 ## Why
 
 A handoff page reads fine to the person who wrote it. They know that Tuesday's incident ticket says not to restart the worker during a billing run, so the line "restart billing-worker" from last week's handoff stays on the page, and the next on-call restarts it.
 
-Page reviews ask the owner: is this still true? Cold Read asks someone who was not there: what will you do?
+Page reviews ask the owner: is this right? Cold Read asks someone who was not there: what will you do?
+
+A handoff can be written today, with every link alive and no issue closed since, and still send the next person the wrong way. And part of what the next person needs is not a wrong line at all. It is not on the page. Cold Read runs when the handoff is written, while its author is still there to fix it.
+
+Tools that draft a handoff from Jira give you a new document, and the page stays as it was. Cold Read tests the page you already wrote, shows the line to fix, and reads it again after you fix it.
 
 ## How it works
 
@@ -41,7 +45,7 @@ The chat asks you to confirm steps 2 and 4, two or three times in a run. In a te
 
 **Results.**
 
-- **Panel:** click **Cold Read** under the page title to see the answers with quotes, the expected answers or the answers with the linked sources, and the findings. The title of the **Cold Read** item shows the latest finished run: `Cold Read · 1 critical` (A findings), `· 2 to fix` (B and C), `· 2 not on the page` (a run with nothing to compare with), `· page changed` or `· clear`.
+- **Panel:** click **Cold Read** under the page title to see the answers with quotes, the expected answers or the answers with the linked sources, and the findings. The title of the **Cold Read** item shows the latest finished run: `Cold Read · 1 critical` (A findings), `· 2 to fix` (B and C), `· 2 not on the page` (a run with nothing to compare with), `· page changed` or `· clear`. The title changes when you close the panel.
 - **Space page** (Space apps > Cold Read): pages with saved questions or finished runs, worst first, with a *Fix in Jira* column, and the sample (see Try the sample).
 - **Jira:** from the panel, the A findings of a run go to the page owner as one issue: a Task where the project has one, with the label `cold-read` and a link to the page in the description, created as the person who clicks.
 - **Status:** `get-cold-read-status` gives one line of advice on the latest finished run, such as "Check before acting: 2 class A finding(s) — a newcomer following this page would act wrongly. The fix is tracked in Jira issue `<KEY>`."
