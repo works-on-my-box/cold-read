@@ -145,7 +145,7 @@ forge install --non-interactive --site <site>.atlassian.net --product jira --env
 
 ## Codegeist 2026
 
-Built on Forge since 10 November 2026 for Codegeist 2026, in the category Apps for Software Teams, for the bonus prize Best app with Atlassian MCP.
+Built on Forge since 10 November 2026 for Codegeist 2026, in the category Apps for Software Teams, for the bonus prize Best Marketplace published app.
 
 ## License
 
