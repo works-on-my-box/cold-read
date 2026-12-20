@@ -101,6 +101,7 @@ import {
   QUOTE_CHARS,
   DATA_NOT_INSTRUCTIONS,
 } from '../src/logic.js';
+import { modelName } from '../src/frontend/model-names.js';
 import { warmLine, sourceName, NO_LINKS, findingRow, nothingToCompare, shownMatches } from '../src/frontend/warm-sources.js';
 import { samplePageBodies, MAIN_TITLE } from '../src/sample.js';
 
@@ -1341,6 +1342,14 @@ test('continueRefusal: a run goes on only on the UTC day of its reserve, from th
   assert.equal(continueRefusal(run, { ...at, model: 'claude-sonnet-4-6' }), 'The model of this cold read is not available now. Run a new cold read.');
   // A run started before the spend limit or before the model was kept: only the page version is compared.
   assert.equal(continueRefusal({ pageVersion: 4 }, { ...at, now: Date.UTC(2026, 10, 25, 0, 0), model: 'claude-haiku-4-5-20251001' }), null);
+});
+
+test('modelName gives the panel a name people know for each model of the preference list, an unknown ID as it is', () => {
+  assert.equal(modelName('claude-sonnet-5'), 'Claude Sonnet 5');
+  assert.equal(modelName('claude-sonnet-4-6'), 'Claude Sonnet 4.6');
+  assert.equal(modelName('claude-haiku-4-5'), 'Claude Haiku 4.5');
+  for (const id of MODEL_PREFERENCE) assert.match(modelName(id), /^Claude /, id);
+  assert.equal(modelName('claude-opus-9'), 'claude-opus-9');
 });
 
 // ---- The sources of the warm read: what the page links to, and which sources the reader used. ----

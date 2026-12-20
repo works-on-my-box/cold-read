@@ -28,6 +28,7 @@ import ForgeReconciler, {
   Textfield,
 } from '@forge/react';
 import { invoke, rovo, view } from '@forge/bridge';
+import { modelName } from './model-names';
 import { warmLine, sourceName, findingRow, nothingToCompare, shownMatches } from './warm-sources';
 
 const AGENT = { type: 'forge', agentKey: 'cold-reader', agentName: 'Cold Reader' };
@@ -378,7 +379,7 @@ function LastRun({ state, progress, since, problem, rovoEnabled, onRun, onContin
       ) : null}
       <DynamicTable head={head} rows={rows} />
       {run.model ? (
-        <Text size="small" color="color.text.subtle">Read via Forge LLMs · fresh context · page version {run.pageVersion}</Text>
+        <Text size="small" color="color.text.subtle">Read by {modelName(run.model)} via Forge LLMs · fresh context · page version {run.pageVersion}</Text>
       ) : null}
       {run.status === 'checked' && count('A') > 0 ? <JiraBox run={run} onCreated={onJira} /> : null}
     </Stack>

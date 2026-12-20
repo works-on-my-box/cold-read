@@ -14,7 +14,11 @@ Cold Read is a Forge app for Confluence. It tests what a newcomer would understa
 ## Setup
 
 1. A site admin turns on external tools: Atlassian Administration > Apps > Sites > your site > Connected apps > cold-read > View app details > Tools > Expose tools to MCP-compatible apps.
-2. Add the server to your MCP client over HTTP: `https://mcp.atlassian.com/forge/<appId>`. Then connect and approve access in the browser: choose the site where Cold Read is installed.
+2. Add the server to your client. In Claude Code:
+   ```
+   claude mcp add --transport http cold-read https://mcp.atlassian.com/forge/<appId>
+   ```
+   Then run `/mcp`, connect, and approve access in the browser: choose the site where Cold Read is installed.
 3. Tool names carry the app environment. In a development install they end with `_development`, for example `get-cold-read-status_development`. Use whatever names your client lists.
 
 ## Before acting on a page

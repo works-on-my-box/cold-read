@@ -73,18 +73,25 @@ On **Space apps > Cold Read**, pick a software project under "Jira project for t
 
 ## For agents outside Atlassian: MCP and skill
 
-The `rovo:mcp` module serves five tools: `get-cold-read-status` and the four steps of a run (`get-cold-read-packet`, `submit-cold-read-answers`, `get-warm-read-packet`, `submit-cold-read-findings`). Through MCP, your agent, or a fresh subagent it starts, can be the reader of a cold read; the Cold Read backend keeps the order and stores the findings. Add two servers to your MCP client over HTTP, with its command for adding a server or in its settings file:
+The `rovo:mcp` module serves five tools: `get-cold-read-status` and the four steps of a run (`get-cold-read-packet`, `submit-cold-read-answers`, `get-warm-read-packet`, `submit-cold-read-findings`). Through MCP, your agent, or a fresh subagent it starts, can be the reader of a cold read; the Cold Read backend keeps the order and stores the findings. In Claude Code:
 
 ```
-cold-read   https://mcp.atlassian.com/forge/e881a251-e585-4efe-8680-72dc90fcb38f
-atlassian   https://mcp.atlassian.com/v2/mcp
+claude mcp add --transport http cold-read https://mcp.atlassian.com/forge/e881a251-e585-4efe-8680-72dc90fcb38f
+claude mcp add --transport http atlassian https://mcp.atlassian.com/v2/mcp
 ```
 
-The first address is Cold Read as published from this repository; for your own copy, put the app ID from your `manifest.yml` after `/forge/`. Connect to `cold-read` from your client and sign in with Atlassian: on the consent screen, pick the site and select Accept. Your client then lists five tools. Repeat for `atlassian`. A site admin must first turn on "Expose tools to MCP-compatible apps" for the Confluence row of Cold Read (see Install). Development tool names end with `_development`; use the names your client lists.
+The first address is Cold Read as published from this repository; for your own copy, put the app ID from your `manifest.yml` after `/forge/`. In `claude`, run `/mcp`, choose `cold-read` and select Authenticate. On the Atlassian consent screen, pick the site and select Accept. Claude Code then lists five tools. Repeat for `atlassian`. A site admin must first turn on "Expose tools to MCP-compatible apps" for the Confluence row of Cold Read (see Install). Development tool names end with `_development`; use the names your client lists.
 
 Why two servers: Cold Read says whether a page is safe to act on and runs the check, but it has no plain read tool, since `get-cold-read-packet` starts a run. Through Atlassian's official MCP server, your agent reads the page it is about to act on and does the work itself, in Confluence or Jira.
 
-**Skill.** `skills/checking-cold-read-before-acting/SKILL.md` makes an agent call `get-cold-read-status` before it follows a Confluence runbook, handoff or how-to. If there are A findings, it stops and shows them with the Jira issue. If there is no cold read, or the page has changed since the last one, it suggests a run and waits for the user. If there are only B or C findings, it acts after naming the gaps. The skill also tells a fresh subagent how to run a cold read. To install it, copy the folder `skills/checking-cold-read-before-acting` into the skills folder of your client, for one project or for all of them.
+**Skill.** `skills/checking-cold-read-before-acting/SKILL.md` makes an agent call `get-cold-read-status` before it follows a Confluence runbook, handoff or how-to. If there are A findings, it stops and shows them with the Jira issue. If there is no cold read, or the page has changed since the last one, it suggests a run and waits for the user. If there are only B or C findings, it acts after naming the gaps. The skill also tells a fresh subagent how to run a cold read. To install the skill for one project:
+
+```
+mkdir -p .claude/skills
+cp -r path/to/cold-read/skills/checking-cold-read-before-acting .claude/skills/
+```
+
+To install it for all projects, copy it to `~/.claude/skills/` instead.
 
 ## Permissions and data
 
@@ -121,7 +128,7 @@ Through MCP, the page text, the linked sources and the expected answers go to th
 - A Jira project that rejects the assignee or the label still gets the issue, without the rejected field. An issue without the label is not left out of later warm reads.
 - Where Cold Read is not added to Jira on the site, the one-click run and the warm read of linked pages work; the Jira issues a page links to are not read, and the sample and the Jira issue for A findings say that Cold Read is not connected to Jira.
 - Not tested live: the read-only question list for people who cannot edit the page, the "Rovo is off on this site" message, the blog-post message, an issue filed by someone who may not create issues, and an unassigned issue.
-- The steps of [docs/JUDGES.md](docs/JUDGES.md) were tested on a production install from the install link, on a site without an earlier install, on 26 November 2026. External MCP access is a Preview platform feature. The MCP setup above was tested with one MCP client; others are untested.
+- The steps of [docs/JUDGES.md](docs/JUDGES.md) were tested on a production install from the install link, on a site without an earlier install, on 26 November 2026. External MCP access is a Preview platform feature. The MCP setup above is written for Claude Code; other MCP clients are untested.
 
 ## Development
 
