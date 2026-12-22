@@ -57,6 +57,8 @@ Then try a handoff of your own: type the keys of the Jira issues it rests on, or
 
 If the panel shows "The cold read failed" with a reason and a **Try again** button, click **Try again**: it starts a new run. It happens, for example, when the model's reply does not have the form Cold Read expects.
 
+If the reason is "The model is busy" and a new run a minute later stops the same way, the app has reached an hourly limit that Forge sets on model usage, counted for all sites together. It resets at the start of the next hour (UTC). **Run in Rovo chat** in the same panel does not count toward it and runs the same check.
+
 ## If the one-click runs run out
 
 The site has an allowance of one-click runs that refills over time. When it is used up, the panel says "This site has used its one-click budget for now" and how soon runs come back. **Run in Rovo chat** in the same panel runs the same check with the Cold Reader in Rovo chat: confirm the actions it asks for, then click **Cold Read** under the page title again.
